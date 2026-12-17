@@ -23,17 +23,22 @@ async def run() -> None:
         ]
         logger.info("Fetched %d tickers; %d passed liquidity filter", len(tickers), len(liquid))
 
-        async def fetch_stats(ticker: dict) -> tuple[str, list[dict]]:
+        async def fetch_stats(ticker: dict) -> tuple[str, list[dict], list[dict]]:
             contract = str(ticker["contract"])
             try:
-                return contract, await client.get_contract_stats(contract)
+                stats, candles = await asyncio.gather(
+                    client.get_contract_stats(contract),
+                    client.get_candlesticks(contract),
+                )
+                return contract, stats, candles
             except Exception as exc:
                 logger.warning("Failed to fetch stats for %s: %s", contract, exc)
-                return contract, []
+                return contract, [], []
 
         results = await asyncio.gather(*(fetch_stats(ticker) for ticker in liquid))
 
-    stats_by_contract = dict(results)
+    stats_by_contract = {contract: stats for contract, stats, _candles in results}
+    candles_by_contract = {contract: candles for contract, _stats, candles in results}
     squeeze, dump = analyze(
         liquid,
         stats_by_contract,
@@ -42,6 +47,7 @@ async def run() -> None:
         settings.min_oi_change_24h,
         settings.neg_funding_threshold,
         settings.pos_funding_threshold,
+        candles_by_contract,
     )
     squeeze = squeeze[: settings.top_n]
     dump = dump[: settings.top_n]

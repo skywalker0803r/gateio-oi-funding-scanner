@@ -65,3 +65,10 @@ class GateClient:
             {"contract": contract, "interval": "1h", "limit": 25},
         )
         return stats if isinstance(stats, list) else []
+
+    async def get_candlesticks(self, contract: str) -> list[dict[str, Any]]:
+        candles = await self._request(
+            "/futures/usdt/candlesticks",
+            {"contract": contract, "interval": "1h", "limit": 10},
+        )
+        return candles if isinstance(candles, list) else []

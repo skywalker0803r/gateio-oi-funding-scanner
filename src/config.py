@@ -6,6 +6,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+MAX_ABS_PRICE_CHANGE_1H = 0.05
+MAX_ABS_PRICE_CHANGE_4H = 0.10
+MIN_OI_CHANGE_PCT = 0.15
+
 
 @dataclass(frozen=True)
 class Settings:
